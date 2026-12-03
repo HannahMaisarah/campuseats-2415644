@@ -6,6 +6,7 @@ import { CartProvider } from './context/CartProvider.jsx'
 
 import Layout from './components/Layout.jsx'
 import ProtectedRoute from './components/ProtectedRoute.jsx'
+import RoleRoute from './components/RoleRoute.jsx'
 
 import HomePage from './pages/HomePage.jsx'
 import VendorPage from './pages/VendorPage.jsx'
@@ -16,6 +17,10 @@ import OrdersPage from './pages/OrdersPage.jsx'
 import NotFoundPage from './pages/NotFoundPage.jsx'
 import SeedPage from './pages/SeedPage.jsx'
 
+import BecomeVendorPage from './pages/BecomeVendorPage.jsx'
+import AdminPage from './pages/AdminPage.jsx'
+import DashboardPage from './pages/DashboardPage.jsx'
+
 function App() {
   return (
     <BrowserRouter>
@@ -23,23 +28,74 @@ function App() {
         <CartProvider>
           <Routes>
             <Route element={<Layout />}>
+              {/* Public pages */}
               <Route index element={<HomePage />} />
-              <Route path="vendor/:id" element={<VendorPage />} />
-              <Route path="login" element={<LoginPage />} />
-              <Route path="register" element={<RegisterPage />} />
 
-              {/* Development-only seed route */}
+              <Route
+                path="vendor/:id"
+                element={<VendorPage />}
+              />
+
+              <Route
+                path="login"
+                element={<LoginPage />}
+              />
+
+              <Route
+                path="register"
+                element={<RegisterPage />}
+              />
+
+              {/* Development seed page */}
               {import.meta.env.DEV && (
-                <Route path="seed" element={<SeedPage />} />
+                <Route
+                  path="seed"
+                  element={<SeedPage />}
+                />
               )}
 
-              {/* Protected routes: signed-in users only */}
+              {/* Authenticated pages */}
               <Route element={<ProtectedRoute />}>
-                <Route path="cart" element={<CartPage />} />
-                <Route path="orders" element={<OrdersPage />} />
+                <Route
+                  path="cart"
+                  element={<CartPage />}
+                />
+
+                <Route
+                  path="orders"
+                  element={<OrdersPage />}
+                />
               </Route>
 
-              <Route path="*" element={<NotFoundPage />} />
+              {/* Student pages */}
+              <Route element={<RoleRoute roles={['student']} />}>
+                <Route
+                  path="become-vendor"
+                  element={<BecomeVendorPage />}
+                />
+              </Route>
+
+              {/* Admin pages */}
+              <Route element={<RoleRoute roles={['admin']} />}>
+                <Route
+                  path="admin"
+                  element={<AdminPage />}
+                />
+              </Route>
+
+              {/* Vendor dashboard */}
+              <Route element={<RoleRoute roles={['vendor']} />}>
+                <Route
+                  path="dashboard"
+                  element={<DashboardPage />}
+                />
+              </Route>
+
+              {/* Fallback */}
+              <Route
+                path="*"
+                element={<NotFoundPage />}
+              />
             </Route>
           </Routes>
         </CartProvider>

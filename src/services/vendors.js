@@ -3,24 +3,35 @@ import {
   collection,
   doc,
   onSnapshot,
-  writeBatch,
   query,
   where,
+  addDoc,
+  setDoc,
+  updateDoc,
+  deleteDoc,
+  writeBatch,
+  serverTimestamp,
 } from 'firebase/firestore'
 
 import { db } from '../firebase.js'
 
-// Listen to all vendors
+// Convert Firestore snapshot into an array
+const list = (snapshot) =>
+  snapshot.docs.map((d) => ({
+    id: d.id,
+    ...d.data(),
+  }))
+
+// B2: Listen to approved vendors only
 export function subscribeToVendors(onData, onError) {
-  return onSnapshot(
+  const q = query(
     collection(db, 'vendors'),
-    (snapshot) =>
-      onData(
-        snapshot.docs.map((d) => ({
-          id: d.id,
-          ...d.data(),
-        }))
-      ),
+    where('approved', '==', true)
+  )
+
+  return onSnapshot(
+    q,
+    (snapshot) => onData(list(snapshot)),
     onError
   )
 }
@@ -46,7 +57,12 @@ export function subscribeToMenu(
   onError,
   maxSpiceLevel = 3
 ) {
-  const menuRef = collection(db, 'vendors', vendorId, 'menu')
+  const menuRef = collection(
+    db,
+    'vendors',
+    vendorId,
+    'menu'
+  )
 
   const menuQuery = query(
     menuRef,
@@ -67,7 +83,109 @@ export function subscribeToMenu(
   )
 }
 
-// Copy vendor and menu data into Firestore
+// B2: Listen to the current user's vendor application
+export function subscribeToMyVendor(uid, onData, onError) {
+  const q = query(
+    collection(db, 'vendors'),
+    where('ownerUid', '==', uid)
+  )
+
+  return onSnapshot(
+    q,
+    (snapshot) => onData(list(snapshot)[0] ?? null),
+    onError
+  )
+}
+
+// B2: Listen to applications waiting for admin approval
+export function subscribeToPendingVendors(onData, onError) {
+  const q = query(
+    collection(db, 'vendors'),
+    where('approved', '==', false)
+  )
+
+  return onSnapshot(
+    q,
+    (snapshot) => onData(list(snapshot)),
+    onError
+  )
+}
+
+// B2: Student applies to become a vendor
+export function applyAsVendor(
+  user,
+  { name, location, openHours }
+) {
+  return addDoc(collection(db, 'vendors'), {
+    name,
+    location,
+    openHours,
+    isOpen: false,
+    approved: false,
+    ownerUid: user.uid,
+    createdAt: serverTimestamp(),
+  })
+}
+
+// B2: Admin approves the shop and changes the owner's role
+export async function approveVendor(vendor) {
+  const batch = writeBatch(db)
+
+  batch.update(
+    doc(db, 'vendors', vendor.id),
+    { approved: true }
+  )
+
+  batch.update(
+    doc(db, 'users', vendor.ownerUid),
+    { role: 'vendor' }
+  )
+
+  await batch.commit()
+}
+
+// B3: Vendor opens or closes their shop
+export const setVendorOpen = (vendorId, isOpen) =>
+  updateDoc(
+    doc(db, 'vendors', vendorId),
+    { isOpen }
+  )
+
+// B3: Add a new menu item
+export async function addMenuItem(vendorId, item) {
+  const menuRef = doc(
+    collection(db, 'vendors', vendorId, 'menu')
+  )
+
+  await setDoc(menuRef, {
+    ...item,
+    price: Number(item.price),
+    spiceLevel: Number(item.spiceLevel ?? 0),
+    photoUrl: item.photoUrl || null,
+    available: true,
+  })
+
+  return menuRef.id
+}
+
+// B3: Update menu availability
+export const setItemAvailable = (
+  vendorId,
+  itemId,
+  available
+) =>
+  updateDoc(
+    doc(db, 'vendors', vendorId, 'menu', itemId),
+    { available }
+  )
+
+// B3: Delete a menu item
+export const deleteMenuItem = (vendorId, itemId) =>
+  deleteDoc(
+    doc(db, 'vendors', vendorId, 'menu', itemId)
+  )
+
+// Seed demo vendors and menu items
 export async function seedDemoData(vendors) {
   const batch = writeBatch(db)
 
@@ -78,16 +196,21 @@ export async function seedDemoData(vendors) {
       throw new Error('A vendor is missing its ID')
     }
 
-    // Write vendor document
+    // Seeded demo shops are approved
     batch.set(
       doc(db, 'vendors', id),
-      vendor
+      {
+        ...vendor,
+        approved: true,
+        ownerUid: null,
+      }
     )
 
-    // Write each menu item into the menu subcollection
     for (const { id: itemId, ...item } of menu) {
       if (!itemId) {
-        throw new Error(`A menu item in ${id} is missing its ID`)
+        throw new Error(
+          `A menu item in ${id} is missing its ID`
+        )
       }
 
       if (
@@ -109,7 +232,6 @@ export async function seedDemoData(vendors) {
     }
   }
 
-  // Commit all writes to Firestore
   await batch.commit()
 
   return {

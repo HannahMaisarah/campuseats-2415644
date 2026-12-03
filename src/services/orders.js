@@ -8,10 +8,18 @@ import {
   serverTimestamp,
   writeBatch,
   updateDoc,
-  deleteDoc
+  deleteDoc,
 } from 'firebase/firestore'
 
 import { db } from '../firebase.js'
+
+// Order statuses used by the vendor dashboard
+export const STATUSES = [
+  'Received',
+  'Preparing',
+  'Ready',
+  'Collected',
+]
 
 // Create one order per vendor in the cart
 export async function placeOrders(user, cart, details) {
@@ -22,7 +30,7 @@ export async function placeOrders(user, cart, details) {
 
     if (!vendorId) {
       throw new Error(
-        `Vendor information is missing for ${line.item.name}. Please revisit the vendor menu and add the item again.`,
+        `Vendor information is missing for ${line.item.name}. Please revisit the vendor menu and add the item again.`
       )
     }
 
@@ -40,18 +48,27 @@ export async function placeOrders(user, cart, details) {
       studentName: details.name,
       mahallah: details.mahallah,
       pickupTime: details.pickupTime,
+
       vendorId,
       vendorName: lines[0].item.vendorName,
+
+      // B3: Store the vendor owner's UID
+      vendorOwnerUid:
+        lines[0].item.vendorOwnerUid ?? null,
+
       items: lines.map(({ item, qty }) => ({
         itemId: item.id,
         name: item.name,
         price: item.price,
         qty,
       })),
+
       total: lines.reduce(
-        (sum, { item, qty }) => sum + item.price * qty,
-        0,
+        (sum, { item, qty }) =>
+          sum + item.price * qty,
+        0
       ),
+
       status: 'Received',
       createdAt: serverTimestamp(),
     })
@@ -64,7 +81,7 @@ export async function placeOrders(user, cart, details) {
 export function subscribeToMyOrders(uid, onData, onError) {
   const q = query(
     collection(db, 'orders'),
-    where('studentUid', '==', uid),
+    where('studentUid', '==', uid)
   )
 
   return onSnapshot(
@@ -79,16 +96,60 @@ export function subscribeToMyOrders(uid, onData, onError) {
       orders.sort(
         (a, b) =>
           (b.createdAt?.toMillis?.() ?? Date.now()) -
-          (a.createdAt?.toMillis?.() ?? Date.now()),
+          (a.createdAt?.toMillis?.() ?? Date.now())
       )
 
       onData(orders)
     },
-    onError,
+    onError
   )
 }
 
-// Update the pickup time of an order
+// B3: Listen only to orders belonging to this vendor owner
+export function subscribeToVendorOrders(
+  ownerUid,
+  onData,
+  onError
+) {
+  const q = query(
+    collection(db, 'orders'),
+    where('vendorOwnerUid', '==', ownerUid)
+  )
+
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const orders = snapshot.docs.map((d) => ({
+        id: d.id,
+        ...d.data(),
+      }))
+
+      // Sort newest first
+      orders.sort(
+        (a, b) =>
+          (b.createdAt?.toMillis?.() ?? Date.now()) -
+          (a.createdAt?.toMillis?.() ?? Date.now())
+      )
+
+      onData(orders)
+    },
+    onError
+  )
+}
+
+// B3: Update an order's status
+export function updateOrderStatus(orderId, status) {
+  if (!STATUSES.includes(status)) {
+    throw new Error('Invalid order status.')
+  }
+
+  return updateDoc(
+    doc(db, 'orders', orderId),
+    { status }
+  )
+}
+
+// B5: Update the pickup time of an order
 export function changePickupTime(orderId, pickupTime) {
   return updateDoc(
     doc(db, 'orders', orderId),
@@ -96,7 +157,7 @@ export function changePickupTime(orderId, pickupTime) {
   )
 }
 
-// Cancel an order by deleting its document
+// B5: Cancel an order by deleting its document
 export function cancelOrder(orderId) {
   return deleteDoc(
     doc(db, 'orders', orderId)

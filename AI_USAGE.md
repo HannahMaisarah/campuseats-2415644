@@ -81,3 +81,29 @@ Add a new section every week, before you tag. Did not use AI? Write "None" under
 
 - One Thing the AI Got Wrong
  - The AI initially focused on the spice-level filtering code when some menu documents were missing from Firestore. The actual issue required checking the JSON file location and the seeding process. This reminded me to verify Firestore documents and data sources instead of assuming that every problem comes from the React component.
+
+ ## Week 7 – Roles, Security Rules and Vendor Dashboard
+
+- AI Tools Used: ChatGPT
+
+- Purpose of AI Assistance:
+  - Understanding Firebase Authentication roles and Firestore Security Rules.
+  - Developing the vendor application and administrator approval workflow.
+  - Implementing the vendor dashboard, menu management and order status updates.
+  - Understanding how to protect user, vendor, menu and order documents.
+  - Troubleshooting implementation issues and preparing the Week 7 reflection.
+
+- Prompts / Tasks:
+  - Asked for assistance implementing role-based routing using RoleRoute.
+  - Requested help developing the vendor application and admin approval process.
+  - Asked for guidance on implementing vendor order management and menu management.
+  - Requested explanations and examples for Firestore Security Rules.
+  - Asked for help testing access permissions and protecting the spice-level feature.
+
+- What I Kept or Modified:
+
+  - I used AI-generated suggestions as a reference when implementing the features. I reviewed and adapted the code to match my existing CampusEats project structure, Firebase configuration and components. I also checked the Firestore Security Rules against the requirements in the lab sheet and tested the permissions using Rules Playground.
+
+- One Thing AI Got Wrong or Needed Correction:
+
+  - Some AI-generated suggestions could not be applied directly without considering the existing project structure and previously implemented features. I had to review the code and ensure that existing functionality, such as cart management, order tracking and spice-level filtering, was preserved. This reminded me that AI-generated code must be checked and tested before being integrated into a project.

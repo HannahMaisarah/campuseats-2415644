@@ -14,18 +14,64 @@ import {
 import { auth } from '../firebase.js'
 import { AuthContext } from './auth-context.js'
 
+import {
+  ensureUserProfile,
+  subscribeToProfile,
+} from '../services/users.js'
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
+  const [profile, setProfile] = useState(null)
   const [loading, setLoading] = useState(true)
 
-  // Listen for authentication state changes
+  // Listen to authentication and user profile changes
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
-      setUser(firebaseUser)
-      setLoading(false)
-    })
+    let stopProfile = () => {}
 
-    return unsubscribe
+    const stopAuth = onAuthStateChanged(
+      auth,
+      async (firebaseUser) => {
+        // Stop previous profile listener
+        stopProfile()
+        stopProfile = () => {}
+
+        setUser(firebaseUser)
+
+        if (!firebaseUser) {
+          setProfile(null)
+          setLoading(false)
+          return
+        }
+
+        // Wait for the user's role before showing protected pages
+        setLoading(true)
+
+        try {
+          await ensureUserProfile(firebaseUser)
+        } catch (err) {
+          console.error('Could not create user profile:', err)
+        }
+
+        // Listen to the user's Firestore profile
+        stopProfile = subscribeToProfile(
+          firebaseUser.uid,
+          (p) => {
+            setProfile(p)
+            setLoading(false)
+          },
+          (err) => {
+            console.error('Profile subscription error:', err)
+            setLoading(false)
+          }
+        )
+      }
+    )
+
+    // Clean up both listeners
+    return () => {
+      stopAuth()
+      stopProfile()
+    }
   }, [])
 
   // Register a new user
@@ -33,17 +79,17 @@ export function AuthProvider({ children }) {
     const credential = await createUserWithEmailAndPassword(
       auth,
       email,
-      password,
+      password
     )
 
     await updateProfile(credential.user, {
       displayName: name,
     })
 
-    setUser({
-      ...credential.user,
-      displayName: name,
-    })
+    // Create the Firestore profile with the user's name
+    await ensureUserProfile(credential.user, name)
+
+    return credential
   }
 
   // Login using email and password
@@ -61,8 +107,13 @@ export function AuthProvider({ children }) {
     return signOut(auth)
   }
 
+  // Get the user's role from Firestore
+  const role = profile?.role ?? null
+
   const value = {
     user,
+    profile,
+    role,
     loading,
     register,
     login,

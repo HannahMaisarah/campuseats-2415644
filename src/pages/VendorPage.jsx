@@ -1,5 +1,6 @@
 
 import { Link, useParams } from 'react-router'
+
 import { useVendor } from '../hooks/useVendor.js'
 import MenuList from '../components/MenuList.jsx'
 import { Loading, ErrorMessage } from '../components/Status.jsx'
@@ -35,10 +36,11 @@ function VendorPage() {
     )
   }
 
-  // Each menu item needs its vendor information for checkout
+  // Include vendor information for checkout
   const items = menu.map((item) => ({
     ...item,
     vendorName: vendor.name,
+    vendorOwnerUid: vendor.ownerUid ?? null,
   }))
 
   return (
@@ -53,7 +55,7 @@ function VendorPage() {
         {vendor.location} · {vendor.openHours}
       </p>
 
-      {/* B6.3: Spice-level filter */}
+      {/* Spice-level filter */}
       <div style={{ margin: '20px 0' }}>
         <label htmlFor="spiceFilter">
           <strong>Filter by spice level:</strong>
@@ -62,7 +64,9 @@ function VendorPage() {
         <select
           id="spiceFilter"
           value={maxSpiceLevel}
-          onChange={(e) => setMaxSpiceLevel(Number(e.target.value))}
+          onChange={(e) =>
+            setMaxSpiceLevel(Number(e.target.value))
+          }
           style={{ marginLeft: '10px' }}
         >
           <option value={0}>Not spicy only</option>

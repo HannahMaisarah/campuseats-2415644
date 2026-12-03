@@ -133,3 +133,27 @@ My personal feature for Week 6 is the spice-level badge and filter. The spice-le
 
 My Reflection
 Throughout Week 6, I gained a better understanding of how Cloud Firestore supports database operations and real-time data updates in a React application. I learned how to use onSnapshot() to listen for changes, writeBatch() to insert multiple documents and Firestore queries to retrieve specific data. I also understood the importance of organising database collections properly, especially when managing vendors, menu items and customer orders. One of the main challenges was identifying why certain menu items were missing even though the vendor information was available. This experience taught me that successful implementation requires not only writing the correct code but also ensuring that the data stored in the database is complete and consistent.
+
+# Week 7 – Roles, Security Rules and Vendor Dashboard
+
+1. Copy one rule from your firestore.rules and explain it line by line: who is allowed, and which condition stops everyone else?
+
+The following rule controls who can update menu items in CampusEats:
+
+```javascript
+allow write: if isAdmin()
+  || (
+    signedIn()
+    && vendorOwner(vendorId) == request.auth.uid
+  );
+```
+
+The `isAdmin()` condition allows administrators to manage menu items. The `signedIn()` condition ensures that the user must be authenticated before performing the operation. The `vendorOwner(vendorId)` function checks the owner UID of the selected vendor. The comparison with `request.auth.uid` ensures that only the actual vendor owner can modify the menu. Therefore, students and other users cannot change menu information, including prices and spice levels.
+
+2. For users, vendors, menu and orders: who can read and who can write each one, according to your rules?
+
+For the users collection, a user can read their own profile, while administrators can read all user profiles. Users can create their own profile with the student role, but only administrators can change roles. For vendors, approved vendors can be viewed publicly, while their owners and administrators have additional access to manage vendor information. Menu items can be read by everyone, but only the vendor owner or administrator can write or modify them. For orders, students can access their own orders, vendors can access orders belonging to their shops, and administrators can access all orders. Students can create their own orders and update pickup times or cancel orders while the status is Received, whereas vendors can update the order status.
+
+3. Why is hiding the vendor buttons in React not enough to stop a student changing a menu price? What actually stops it?
+
+Hiding vendor buttons in React is not enough because frontend restrictions only control what users can see and interact with through the application interface. A user could still attempt to modify Firestore data directly through the browser console or another client. This means that frontend role checking alone cannot guarantee data security. Firestore Security Rules provide server-side protection by checking the authenticated user's UID, ownership and requested changes before allowing an operation. In CampusEats, only the vendor owner or administrator can modify menu items. Therefore, even if a student attempts to update a menu price directly, Firestore rejects the request with a permission-denied error.
