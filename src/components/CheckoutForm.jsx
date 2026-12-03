@@ -1,31 +1,33 @@
+
 import { useEffect, useState } from 'react'
+import { validateCheckout } from '../validation.js'
 
 function CheckoutForm({
   defaultName = '',
   onPlaceOrder,
-  submitting = false
+  submitting = false,
 }) {
   const [values, setValues] = useState({
     name: defaultName,
     mahallah: '',
-    pickupTime: ''
+    pickupTime: '',
   })
 
   const [error, setError] = useState('')
 
   useEffect(() => {
-    setValues(prev => ({
+    setValues((prev) => ({
       ...prev,
-      name: defaultName
+      name: defaultName,
     }))
   }, [defaultName])
 
   function handleChange(event) {
     const { name, value } = event.target
 
-    setValues(prev => ({
+    setValues((prev) => ({
       ...prev,
-      [name]: value
+      [name]: value,
     }))
   }
 
@@ -33,33 +35,18 @@ function CheckoutForm({
     event.preventDefault()
     setError('')
 
-    if (values.name.trim().length < 3) {
-      setError('Please enter your full name.')
-      return
-    }
+    // Validate using the separate validation function
+    const errors = validateCheckout(values)
 
-    if (!values.mahallah) {
-      setError('Please select your Mahallah.')
-      return
-    }
-
-    if (!values.pickupTime) {
-      setError('Please select your pickup time.')
-      return
-    }
-
-    if (
-      values.pickupTime < '07:00' ||
-      values.pickupTime > '22:00'
-    ) {
-      setError('Pickup time must be between 07:00 and 22:00.')
+    if (Object.keys(errors).length > 0) {
+      setError(Object.values(errors)[0])
       return
     }
 
     try {
       await onPlaceOrder({
         ...values,
-        name: values.name.trim()
+        name: values.name.trim(),
       })
     } catch (err) {
       setError(err.message || 'Unable to submit your order.')
@@ -70,7 +57,7 @@ function CheckoutForm({
     display: 'flex',
     flexDirection: 'column',
     gap: '5px',
-    marginBottom: '12px'
+    marginBottom: '12px',
   }
 
   return (
@@ -113,8 +100,8 @@ function CheckoutForm({
             'Bilal',
             'Hafsa',
             'Uthman',
-            'Zubair'
-          ].map(mahallah => (
+            'Zubair',
+          ].map((mahallah) => (
             <option key={mahallah} value={mahallah}>
               {mahallah}
             </option>

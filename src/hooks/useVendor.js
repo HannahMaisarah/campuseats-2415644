@@ -1,17 +1,19 @@
 
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 
 import {
   subscribeToVendor,
-  subscribeToMenu
+  subscribeToMenu,
 } from '../services/vendors.js'
+
+import { filterBySpiceLevel } from '../features.js'
 
 export function useVendor(vendorId) {
   const [vendor, setVendor] = useState(undefined)
   const [menu, setMenu] = useState([])
   const [error, setError] = useState(null)
 
-  // B6: Maximum spice level selected by the user
+  // Maximum spice level selected by the user
   const [maxSpiceLevel, setMaxSpiceLevel] = useState(3)
 
   useEffect(() => {
@@ -25,11 +27,12 @@ export function useVendor(vendorId) {
       (err) => setError(err.message)
     )
 
+    // Subscribe to all menu items.
+    // Filtering is handled locally by filterBySpiceLevel().
     const stopMenu = subscribeToMenu(
       vendorId,
       setMenu,
-      (err) => setError(err.message),
-      maxSpiceLevel
+      (err) => setError(err.message)
     )
 
     // Clean up both Firestore listeners
@@ -37,14 +40,20 @@ export function useVendor(vendorId) {
       stopVendor()
       stopMenu()
     }
-  }, [vendorId, maxSpiceLevel])
+  }, [vendorId])
+
+  // Apply the selected spice-level filter
+  const filteredMenu = useMemo(
+    () => filterBySpiceLevel(menu, maxSpiceLevel),
+    [menu, maxSpiceLevel]
+  )
 
   return {
     vendor,
-    menu,
+    menu: filteredMenu,
     loading: vendor === undefined && !error,
     error,
     maxSpiceLevel,
-    setMaxSpiceLevel
+    setMaxSpiceLevel,
   }
 }

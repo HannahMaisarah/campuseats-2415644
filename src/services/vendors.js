@@ -50,13 +50,9 @@ export function subscribeToVendor(vendorId, onData, onError) {
   )
 }
 
-// Listen to one vendor's menu filtered by spice level
-export function subscribeToMenu(
-  vendorId,
-  onData,
-  onError,
-  maxSpiceLevel = 3
-) {
+// Listen to all menu items for one vendor
+// Spice filtering is handled by filterBySpiceLevel() in features.js
+export function subscribeToMenu(vendorId, onData, onError) {
   const menuRef = collection(
     db,
     'vendors',
@@ -64,13 +60,8 @@ export function subscribeToMenu(
     'menu'
   )
 
-  const menuQuery = query(
-    menuRef,
-    where('spiceLevel', '<=', maxSpiceLevel)
-  )
-
   return onSnapshot(
-    menuQuery,
+    menuRef,
     (snapshot) =>
       onData(
         snapshot.docs.map((d) => ({

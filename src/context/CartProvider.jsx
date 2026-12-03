@@ -1,4 +1,5 @@
 
+import { useCallback, useMemo } from 'react'
 import { CartContext } from './cart-context.js'
 import { useLocalStorage } from '../hooks/useLocalStorage.js'
 import { lineKey } from '../utils/lineKey.js'
@@ -6,17 +7,8 @@ import { lineKey } from '../utils/lineKey.js'
 export function CartProvider({ children }) {
   const [cart, setCart] = useLocalStorage('campuseats-cart', [])
 
-  const count = cart.reduce(
-    (sum, line) => sum + line.qty,
-    0,
-  )
-
-  const total = cart.reduce(
-    (sum, line) => sum + line.item.price * line.qty,
-    0,
-  )
-
-  function addToCart(item, choice = {}) {
+  // Add item to cart
+  const addToCart = useCallback((item, choice = {}) => {
     const newLine = { item, qty: 1, ...choice }
     const key = lineKey(newLine)
 
@@ -33,9 +25,10 @@ export function CartProvider({ children }) {
 
       return [...prev, newLine]
     })
-  }
+  }, [setCart])
 
-  function changeQty(key, delta) {
+  // Change item quantity
+  const changeQty = useCallback((key, delta) => {
     setCart((prev) =>
       prev
         .map((line) =>
@@ -45,28 +38,42 @@ export function CartProvider({ children }) {
         )
         .filter((line) => line.qty > 0),
     )
-  }
+  }, [setCart])
 
-  function removeFromCart(key) {
+  // Remove item from cart
+  const removeFromCart = useCallback((key) => {
     setCart((prev) =>
       prev.filter((line) => lineKey(line) !== key),
     )
-  }
+  }, [setCart])
 
   // Clear cart after logout or successful order placement
-  function clearCart() {
+  const clearCart = useCallback(() => {
     setCart([])
-  }
+  }, [setCart])
 
-  const value = {
-    cart,
-    count,
-    total,
-    addToCart,
-    changeQty,
-    removeFromCart,
-    clearCart,
-  }
+  // Memoise cart calculations and context value
+  const value = useMemo(() => {
+    const count = cart.reduce(
+      (sum, line) => sum + line.qty,
+      0,
+    )
+
+    const total = cart.reduce(
+      (sum, line) => sum + line.item.price * line.qty,
+      0,
+    )
+
+    return {
+      cart,
+      count,
+      total,
+      addToCart,
+      changeQty,
+      removeFromCart,
+      clearCart,
+    }
+  }, [cart, addToCart, changeQty, removeFromCart, clearCart])
 
   return (
     <CartContext.Provider value={value}>

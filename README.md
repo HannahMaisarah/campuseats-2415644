@@ -2,22 +2,31 @@
 
 ## 1. Project Overview
 
-CampusEats is a web-based campus food ordering application developed using React. It allows students to explore available food vendors, browse menus, customise food and drink preferences, add items to their shopping cart, place orders, and view their order history.
+CampusEats is a web-based campus food ordering application developed using React and Firebase. It allows students to browse food vendors, explore menus, customise food and drink preferences, add items to their shopping cart, place orders and view their order history.
 
-The application aims to provide a convenient and user-friendly food ordering experience for students within the campus environment.
+The main objective of CampusEats is to provide a convenient and user-friendly food ordering experience within the campus environment.
+
+**Live Website:** https://campuseat-2415644.web.app
+
+**GitHub Repository:** https://github.com/HannahMaisarah/campuseats-2415644
 
 ## 2. Main Features
 
-- **Vendor Listing:** Browse available food vendors and their information.
-- **Vendor Menu:** View food items, descriptions, prices, categories, and availability.
-- **Shopping Cart:** Add, remove, and update food item quantities.
+- **Vendor Listing:** Browse approved food vendors and their information.
+- **Vendor Menu:** View food items, descriptions, prices, categories and availability.
+- **Food Customisation:** Select spice levels for food items: Not Spicy, Mild, Medium and Hot.
+- **Drink Customisation:** Choose between Hot and Iced options for drinks.
+- **Spice-Level Badge and Filter:** Display spice levels and filter menu items according to the selected maximum spice level.
+- **Shopping Cart:** Add, remove and update food item quantities.
+- **Customised Cart Items:** Different customisation options for the same menu item are stored as separate cart lines.
 - **Checkout:** Place orders through a checkout form with input validation.
 - **Order History:** View previously placed orders.
-- **Food Customisation:** Select preferred spice levels for eligible food items (Not Spicy, Mild, Medium, and Hot).
-- **Drink Customisation:** Choose between Hot and Iced options for drinks.
-- **Separate Cart Items:** Different customisation options for the same menu item are stored as separate cart lines.
-- **Data Persistence:** Store cart and order information using browser localStorage.
-- **Page Navigation:** Navigate between the home page, vendor menu, shopping cart, and order history.
+- **Firebase Authentication:** Register, log in and log out using Firebase Authentication.
+- **Role-Based Access:** Provide different access permissions for students, vendors and administrators.
+- **Vendor Dashboard:** Allow vendors to manage their shop, menu items and customer orders.
+- **Admin Management:** Allow administrators to manage vendor applications and approvals.
+- **Real-Time Database Updates:** Retrieve and listen to vendor, menu and order data using Cloud Firestore.
+- **Data Persistence:** Use Cloud Firestore for application data and browser localStorage for selected client-side data.
 
 ## 3. Technologies Used
 
@@ -26,7 +35,13 @@ The application aims to provide a convenient and user-friendly food ordering exp
 - React Router
 - Vite
 - HTML and CSS
+- Firebase Authentication
+- Cloud Firestore
+- Firebase Hosting
+- Vitest
+- React Testing Library
 - Browser localStorage
+- Git and GitHub
 
 ## 4. Installation and Setup
 
@@ -50,24 +65,46 @@ To run CampusEats locally:
    npm install
    ```
 
-4. Start the development server:
+4. Configure your Firebase environment variables in `.env.local`.
+
+5. Start the development server:
 
    ```bash
    npm run dev
    ```
 
-5. Open the local URL displayed in the terminal.
+6. Open the local URL displayed in the terminal.
 
-To check the code using ESLint:
+### Available Commands
+
+Run the development server:
 
 ```bash
-npm run lint
+npm run dev
 ```
 
-To create a production build:
+Run tests:
+
+```bash
+npm test
+```
+
+Run all tests once:
+
+```bash
+npm run test:run
+```
+
+Create a production build:
 
 ```bash
 npm run build
+```
+
+Deploy to Firebase:
+
+```bash
+npm run deploy
 ```
 
 ## 5. My Own Shop
@@ -87,7 +124,7 @@ Hannah's Cafe is my own vendor contribution to CampusEats. It contains 12 menu i
 - Snacks
 - Desserts
 
-The vendor and menu information are stored in `public/api/vendors.json`.
+Vendor and menu information are managed through Cloud Firestore.
 
 ## 6. Vendor Data Credits
 
@@ -103,11 +140,42 @@ The following vendors use shop and menu data contributed by other students. Cred
 
 Hannah's Cafe is my own shop. Only vendor and menu data were shared by classmates. The application components and implementation are my individual work.
 
-## 7. Project Information
+## 7. Testing
+
+CampusEats uses Vitest and React Testing Library to test application functionality.
+
+The tests cover:
+
+- Checkout form validation.
+- Menu item rendering and price display.
+- Add-to-cart interactions.
+- Sold-out menu item behaviour.
+- Protected route access.
+- Spice-level filtering functionality.
+
+Run the complete test suite using:
+
+```bash
+npm run test:run
+```
+
+## 8. Firebase Deployment
+
+CampusEats is deployed using Firebase Hosting.
+
+**Live URL:** https://campuseat-2415644.web.app
+
+Firebase Hosting serves the production build generated by Vite from the `dist` directory. Single-page application rewrites are configured to allow users to access application routes directly.
+
+Cloud Firestore is used to manage application data, while Firestore Security Rules control access to user, vendor, menu and order information.
+
+## 9. Project Information
 
 - **Course:** BICS 3301 – Cross-Platform Software Development
 - **Project:** CampusEats
 - **Student:** Hannah Maisarah Binti Mohamad Hassan
-- **Student Matric Number:** 2415644
-- **Milestone:** M1 – React
+- **Matric Number:** 2415644
+- **Personal Feature:** Spice-Level Badge and Filter
+- **Milestone:** M2 – Firebase
 - **GitHub Repository:** https://github.com/HannahMaisarah/campuseats-2415644
+- **Live Website:** https://campuseat-2415644.web.app

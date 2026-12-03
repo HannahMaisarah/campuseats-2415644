@@ -1,4 +1,5 @@
 
+import { lazy, Suspense } from 'react'
 import { BrowserRouter, Routes, Route } from 'react-router'
 
 import { AuthProvider } from './context/AuthProvider.jsx'
@@ -7,6 +8,7 @@ import { CartProvider } from './context/CartProvider.jsx'
 import Layout from './components/Layout.jsx'
 import ProtectedRoute from './components/ProtectedRoute.jsx'
 import RoleRoute from './components/RoleRoute.jsx'
+import { Loading } from './components/Status.jsx'
 
 import HomePage from './pages/HomePage.jsx'
 import VendorPage from './pages/VendorPage.jsx'
@@ -15,11 +17,13 @@ import RegisterPage from './pages/RegisterPage.jsx'
 import CartPage from './pages/CartPage.jsx'
 import OrdersPage from './pages/OrdersPage.jsx'
 import NotFoundPage from './pages/NotFoundPage.jsx'
-import SeedPage from './pages/SeedPage.jsx'
 
 import BecomeVendorPage from './pages/BecomeVendorPage.jsx'
-import AdminPage from './pages/AdminPage.jsx'
-import DashboardPage from './pages/DashboardPage.jsx'
+
+// Load these pages only when they are needed
+const SeedPage = lazy(() => import('./pages/SeedPage.jsx'))
+const AdminPage = lazy(() => import('./pages/AdminPage.jsx'))
+const DashboardPage = lazy(() => import('./pages/DashboardPage.jsx'))
 
 function App() {
   return (
@@ -50,7 +54,11 @@ function App() {
               {import.meta.env.DEV && (
                 <Route
                   path="seed"
-                  element={<SeedPage />}
+                  element={
+                    <RoleRoute roles={['admin']}>
+                      <SeedPage />
+                    </RoleRoute>
+                  }
                 />
               )}
 

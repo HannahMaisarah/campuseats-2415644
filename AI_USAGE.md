@@ -107,3 +107,32 @@ Add a new section every week, before you tag. Did not use AI? Write "None" under
 - One Thing AI Got Wrong or Needed Correction:
 
   - Some AI-generated suggestions could not be applied directly without considering the existing project structure and previously implemented features. I had to review the code and ensure that existing functionality, such as cart management, order tracking and spice-level filtering, was preserved. This reminded me that AI-generated code must be checked and tested before being integrated into a project.
+
+
+
+## Week 8 – Performance, Testing and Firebase Hosting
+
+- AI Tools Used: ChatGPT
+
+- What I Asked AI
+  - Asked for guidance on optimising React components using React.memo, useCallback and useMemo.
+  - Requested help implementing lazy loading using React.lazy and Suspense for DashboardPage, AdminPage and SeedPage.
+  - Asked for assistance configuring Vitest and React Testing Library.
+  - Requested help creating tests for checkout validation, MenuItemCard and ProtectedRoute.
+  - Asked for guidance on configuring Firebase Hosting and deploying CampusEats using the existing Firebase project.
+  - Requested help improving my personal spice-level badge and filter by moving the filtering logic into a pure function and writing unit tests.
+  - Asked for assistance updating the README, AI usage log and weekly reflection.
+
+- What I Kept, Changed or Rejected
+  - Used React.memo for MenuItemCard to reduce unnecessary component re-rendering.
+  - Used useCallback and useMemo in CartProvider to maintain stable functions and memoise the context value.
+  - Implemented lazy loading for DashboardPage, AdminPage and SeedPage using React.lazy and Suspense.
+  - Configured Vitest with the jsdom environment and React Testing Library.
+  - Added tests for checkout validation, MenuItemCard and ProtectedRoute.
+  - Configured Firebase Hosting to use the dist directory and a single-page application rewrite.
+  - Deployed CampusEats to Firebase Hosting using npm run deploy.
+  - Used my existing Firebase project instead of creating a new project.
+  - Reviewed and adapted the suggested spice-filter implementation to match my existing Firestore services and project structure.
+
+- One Thing AI Got Wrong and How I Fixed It
+  - The initial spice-filter implementation used a Firestore query with where('spiceLevel', '<=', maxSpiceLevel). However, menu documents without a spiceLevel field would not be returned by this query. I identified that this could prevent some menu items from appearing even when they should be treated as not spicy. The approach was revised to retrieve all menu items and apply the filtering through a pure JavaScript function. This also made the filtering logic easier to test independently using Vitest.

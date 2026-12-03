@@ -1,5 +1,5 @@
 
-import { useState } from 'react'
+import { memo, useState } from 'react'
 import OptionPicker from './OptionPicker.jsx'
 import {
   SPICE_LABELS,
@@ -92,4 +92,5 @@ function MenuItemCard({ item, onAdd }) {
   )
 }
 
-export default MenuItemCard
+// Prevent unnecessary re-renders when props have not changed
+export default memo(MenuItemCard)
