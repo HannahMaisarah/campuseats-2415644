@@ -5,68 +5,100 @@ import { useSubscription } from '../hooks/useSubscription.js'
 
 import {
   subscribeToPendingVendors,
+  subscribeToVendors,
   approveVendor,
 } from '../services/vendors.js'
 
 import { Loading } from '../components/Status.jsx'
+import AdminVendorManager from '../components/AdminVendorManager.jsx'
 
 function AdminPage() {
   const {
-    data: applications,
-    loading,
-    error,
+    data: applications = [],
+    loading: applicationsLoading,
+    error: applicationsError,
   } = useSubscription(
     subscribeToPendingVendors,
     [],
     []
   )
 
+  const {
+    data: vendors = [],
+    loading: vendorsLoading,
+    error: vendorsError,
+  } = useSubscription(
+    subscribeToVendors,
+    [],
+    []
+  )
+
+  const [selectedVendorId, setSelectedVendorId] = useState('')
   const [approvingId, setApprovingId] = useState(null)
   const [message, setMessage] = useState('')
+  const [approvalError, setApprovalError] = useState('')
+
+  const selectedVendor =
+    vendors.find((vendor) => vendor.id === selectedVendorId) || null
 
   async function handleApprove(vendor) {
     setApprovingId(vendor.id)
     setMessage('')
+    setApprovalError('')
 
     try {
       await approveVendor(vendor)
+
       setMessage(
         `${vendor.name} has been approved successfully.`
       )
     } catch (err) {
-      setMessage(`Approval failed: ${err.message}`)
+      setApprovalError(
+        `Approval failed: ${err.message}`
+      )
     } finally {
       setApprovingId(null)
     }
   }
 
-  if (loading) return <Loading />
-
-  if (error) {
-    return <p className="field-error">{error}</p>
+  if (applicationsLoading || vendorsLoading) {
+    return <Loading />
   }
 
   return (
-    <section>
+    <section className="admin-page">
+
+      {/* SHOP APPLICATIONS */}
       <h2 className="section-title">
-        Admin – Vendor Applications
+        Shop applications
       </h2>
 
+      {applicationsError && (
+        <p className="field-error" role="alert">
+          {applicationsError}
+        </p>
+      )}
+
+      {approvalError && (
+        <p className="field-error" role="alert">
+          {approvalError}
+        </p>
+      )}
+
       {message && (
-        <p role="status">{message}</p>
+        <p className="admin-success" role="status">
+          {message}
+        </p>
       )}
 
       {applications.length === 0 ? (
         <p className="muted">
-          No pending vendor applications.
+          No applications waiting.
         </p>
       ) : (
         <div className="grid">
           {applications.map((vendor) => (
-            <article
-              className="card"
-              key={vendor.id}
-            >
+            <article className="card" key={vendor.id}>
               <h3>{vendor.name}</h3>
 
               <p className="muted">
@@ -95,6 +127,61 @@ function AdminPage() {
           ))}
         </div>
       )}
+
+      {/* VENDOR MONITORING */}
+      <h2 className="section-title admin-section-heading">
+        Vendor Monitoring & Menu Management
+      </h2>
+
+      <p className="muted">
+        Select a vendor to manage its details and menu items.
+      </p>
+
+      {vendorsError && (
+        <p className="field-error" role="alert">
+          {vendorsError}
+        </p>
+      )}
+
+      <div className="card admin-vendor-selector">
+        <label htmlFor="adminVendorSelect">
+          Select a vendor
+        </label>
+
+        <select
+          id="adminVendorSelect"
+          value={selectedVendorId}
+          onChange={(e) => setSelectedVendorId(e.target.value)}
+        >
+          <option value="">-- Select vendor --</option>
+
+          {vendors.map((vendor) => (
+            <option key={vendor.id} value={vendor.id}>
+              {vendor.name}
+            </option>
+          ))}
+        </select>
+
+        {vendors.length === 0 && (
+          <p className="muted">
+            No approved vendors available.
+          </p>
+        )}
+      </div>
+
+      {/* SELECTED VENDOR */}
+      {selectedVendor && (
+        <AdminVendorManager
+          key={selectedVendor.id}
+          vendor={selectedVendor}
+          onDeleted={(deletedId) => {
+            setSelectedVendorId((current) =>
+              current === deletedId ? '' : current
+            )
+          }}
+        />
+      )}
+
     </section>
   )
 }

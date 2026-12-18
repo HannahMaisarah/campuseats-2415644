@@ -20,13 +20,22 @@ const TEMP_OPTIONS = Object.entries(TEMP_LABELS).map(([value, label]) => ({
 }))
 
 function MenuItemCard({ item, onAdd }) {
-  const { name, description, price, category, spiceLevel } = item
+  const {
+    name,
+    description,
+    price,
+    category,
+    spiceLevel,
+    photoUrl,
+  } = item
+
   const available = item.available !== false
   const food = hasSpiceChoice(item)
   const drink = isDrink(item)
 
   const [spice, setSpice] = useState(spiceLevel ?? 0)
   const [temp, setTemp] = useState(() => defaultTemp(item))
+  const [imageFailed, setImageFailed] = useState(false)
 
   function handleAdd() {
     if (food) onAdd(item, { spice })
@@ -41,13 +50,26 @@ function MenuItemCard({ item, onAdd }) {
 
   return (
     <article className="card menu-item">
-      <div className="menu-item-top">
-        <div className="thumb">{name.charAt(0)}</div>
 
+      {/* Display menu item image */}
+      {photoUrl && !imageFailed ? (
+        <img
+          className="photo"
+          src={photoUrl}
+          alt={name}
+          loading="lazy"
+          onError={() => setImageFailed(true)}
+        />
+      ) : (
+        <div className="thumb menu-image-placeholder">
+          {name.charAt(0).toUpperCase()}
+        </div>
+      )}
+
+      <div className="menu-item-top">
         <div className="tags">
           {category && <span className="tag">{category}</span>}
 
-          {/* B6.3: Display spice level from Firestore */}
           <span className="tag spice">
             Spice: {spiceLabel}
           </span>
@@ -58,9 +80,12 @@ function MenuItemCard({ item, onAdd }) {
 
       <p className="muted desc">{description}</p>
 
-      <p className="price">RM {price.toFixed(2)}</p>
+      <p className="price">
+        RM {Number(price).toFixed(2)}
+      </p>
 
       <div className="menu-item-actions">
+
         {food && (
           <OptionPicker
             label="Spice level"
@@ -87,10 +112,10 @@ function MenuItemCard({ item, onAdd }) {
         >
           {available ? 'Add to cart' : 'Sold out'}
         </button>
+
       </div>
     </article>
   )
 }
 
-// Prevent unnecessary re-renders when props have not changed
 export default memo(MenuItemCard)

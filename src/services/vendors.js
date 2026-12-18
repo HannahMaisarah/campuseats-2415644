@@ -11,6 +11,7 @@ import {
   deleteDoc,
   writeBatch,
   serverTimestamp,
+  getDocs,
 } from 'firebase/firestore'
 
 import { db } from '../firebase.js'
@@ -22,7 +23,11 @@ const list = (snapshot) =>
     ...d.data(),
   }))
 
-// B2: Listen to approved vendors only
+// ==========================================
+// VENDOR SUBSCRIPTIONS
+// ==========================================
+
+// Listen to all approved vendors
 export function subscribeToVendors(onData, onError) {
   const q = query(
     collection(db, 'vendors'),
@@ -50,8 +55,7 @@ export function subscribeToVendor(vendorId, onData, onError) {
   )
 }
 
-// Listen to all menu items for one vendor
-// Spice filtering is handled by filterBySpiceLevel() in features.js
+// Listen to all menu items belonging to one vendor
 export function subscribeToMenu(vendorId, onData, onError) {
   const menuRef = collection(
     db,
@@ -74,7 +78,7 @@ export function subscribeToMenu(vendorId, onData, onError) {
   )
 }
 
-// B2: Listen to the current user's vendor application
+// Listen to the current user's vendor
 export function subscribeToMyVendor(uid, onData, onError) {
   const q = query(
     collection(db, 'vendors'),
@@ -88,7 +92,7 @@ export function subscribeToMyVendor(uid, onData, onError) {
   )
 }
 
-// B2: Listen to applications waiting for admin approval
+// Listen to pending vendor applications
 export function subscribeToPendingVendors(onData, onError) {
   const q = query(
     collection(db, 'vendors'),
@@ -102,7 +106,11 @@ export function subscribeToPendingVendors(onData, onError) {
   )
 }
 
-// B2: Student applies to become a vendor
+// ==========================================
+// VENDOR APPLICATIONS
+// ==========================================
+
+// Student applies to become a vendor
 export function applyAsVendor(
   user,
   { name, location, openHours }
@@ -118,7 +126,7 @@ export function applyAsVendor(
   })
 }
 
-// B2: Admin approves the shop and changes the owner's role
+// Admin approves a vendor and changes owner's role
 export async function approveVendor(vendor) {
   const batch = writeBatch(db)
 
@@ -135,14 +143,35 @@ export async function approveVendor(vendor) {
   await batch.commit()
 }
 
-// B3: Vendor opens or closes their shop
-export const setVendorOpen = (vendorId, isOpen) =>
-  updateDoc(
+// ==========================================
+// SHOP MANAGEMENT
+// ==========================================
+
+// Update shop information
+export function updateVendor(vendorId, values) {
+  return updateDoc(
+    doc(db, 'vendors', vendorId),
+    {
+      name: values.name.trim(),
+      location: values.location.trim(),
+      openHours: values.openHours.trim(),
+    }
+  )
+}
+
+// Open or close a shop
+export function setVendorOpen(vendorId, isOpen) {
+  return updateDoc(
     doc(db, 'vendors', vendorId),
     { isOpen }
   )
+}
 
-// B3: Add a new menu item
+// ==========================================
+// MENU MANAGEMENT
+// ==========================================
+
+// Add a new menu item
 export async function addMenuItem(vendorId, item) {
   const menuRef = doc(
     collection(db, 'vendors', vendorId, 'menu')
@@ -150,33 +179,99 @@ export async function addMenuItem(vendorId, item) {
 
   await setDoc(menuRef, {
     ...item,
+    name: item.name.trim(),
+    description: item.description?.trim() || '',
     price: Number(item.price),
     spiceLevel: Number(item.spiceLevel ?? 0),
-    photoUrl: item.photoUrl || null,
+    photoUrl: item.photoUrl?.trim() || null,
     available: true,
   })
 
   return menuRef.id
 }
 
-// B3: Update menu availability
-export const setItemAvailable = (
+// Update an existing menu item
+export function updateMenuItem(vendorId, itemId, values) {
+  return updateDoc(
+    doc(db, 'vendors', vendorId, 'menu', itemId),
+    {
+      name: values.name.trim(),
+      description: values.description?.trim() || '',
+      price: Number(values.price),
+      category: values.category.trim(),
+      photoUrl: values.photoUrl?.trim() || null,
+      spiceLevel: Number(values.spiceLevel),
+    }
+  )
+}
+
+// Update menu item availability
+export function setItemAvailable(
   vendorId,
   itemId,
   available
-) =>
-  updateDoc(
+) {
+  return updateDoc(
     doc(db, 'vendors', vendorId, 'menu', itemId),
     { available }
   )
+}
 
-// B3: Delete a menu item
-export const deleteMenuItem = (vendorId, itemId) =>
-  deleteDoc(
+// Delete a menu item
+export function deleteMenuItem(vendorId, itemId) {
+  return deleteDoc(
     doc(db, 'vendors', vendorId, 'menu', itemId)
   )
+}
 
-// Seed demo vendors and menu items
+// ==========================================
+// PERMANENTLY DELETE VENDOR
+// ==========================================
+
+export async function deleteVendor(vendorId) {
+  if (!vendorId) {
+    throw new Error('Vendor ID is required.')
+  }
+
+  // Get all menu items belonging to this vendor
+  const menuRef = collection(
+    db,
+    'vendors',
+    vendorId,
+    'menu'
+  )
+
+  const menuSnapshot = await getDocs(menuRef)
+  const menuDocs = menuSnapshot.docs
+
+  // Delete menu items in batches.
+  // Firestore allows a maximum of 500 writes per batch.
+  for (let i = 0; i < menuDocs.length; i += 450) {
+    const batch = writeBatch(db)
+    const chunk = menuDocs.slice(i, i + 450)
+
+    chunk.forEach((menuDoc) => {
+      batch.delete(menuDoc.ref)
+    })
+
+    await batch.commit()
+  }
+
+  // Delete vendor document after deleting menu items
+  const vendorRef = doc(db, 'vendors', vendorId)
+
+  await deleteDoc(vendorRef)
+
+  return {
+    vendorId,
+    deletedMenuItems: menuDocs.length,
+  }
+}
+
+// ==========================================
+// SEED DEMO DATA
+// ==========================================
+
 export async function seedDemoData(vendors) {
   const batch = writeBatch(db)
 
@@ -187,7 +282,6 @@ export async function seedDemoData(vendors) {
       throw new Error('A vendor is missing its ID')
     }
 
-    // Seeded demo shops are approved
     batch.set(
       doc(db, 'vendors', id),
       {
